@@ -1,0 +1,81 @@
+*API application:*
+1. List of 5 locations with temperatures for next day.
+2. A list of temperature for next 5 days in one specific location (today+4)
+3. Output in JSON (RESTful)
+4. Interface:
+   #+BEGIN_QUOTE
+a. /weather/summary?unit=<celsius|fahrenheit>&locations=<comma separated list of location ids>
+
+b. /weather/locations/<location_id>
+#+END_QUOTE
+
+5. 3rd party OpenWeatherMap API 10,000 times per day,
+
+*Goal:*
+
+To serve maximum number of users with minimum cost incurred by us while using 3rd party API. The API should be scalable, no compromises in user experience and handle invalid inputs. In worst case, we will be able to support 10,000 requests for unique locations everyday
+
+*Design:*
+1. Idea is to cache weather information based on user’s requested location ids
+2. Check if we have enough (non-stale) data to serve the user’s request –
+   
+   a. Use 5 day forecast free API
+   
+   b. Based on cost analysis we can consider options for using Climate forecast for 30 days or 16 days:
+      
+      i. Cost analysis should consist of additional data which is being cached instead of just 5 days data on our server.
+      
+      ii. The cost/limit of calling these different types of APIs.
+      
+      iii. Accuracy of the forecasts of 16/30 days vs 5 days API.
+      
+      iv. Sending bulk request to the 3rd party API vs individual requests and comparison of the system performance as well.
+3. Assumption is that /weather/summary will return result only for next day:
+   a. This will help in reducing the number of calls to the 3rd party API and we can live without fetching 5 day’s forecast every day. E.g. If a location temperature is fetched on Day 1 for next 5 days then we can serve up to Day 4 without fetching next 5 days weather. However, the accuracy of fetching weather for 5 days vs 1 day might vary and compromise user experience.
+4. Support only GET request
+
+*Database design:*
+
+/Creating a flat Location & Temperature Table:/
+#+BEGIN_QUOTE
+ID (integer) | Location ID (integer)	| Date (date)	| Time (time)	| Temperature [Celsius] (decimal)
+#+END_QUOTE
+
+/API access count to track how many times the external API was called/
+#+BEGIN_QUOTE
+ID (integer)	| Ext_api_calls (integer)
+#+END_QUOTE
+
+*Response format:*
+#+BEGIN_QUOTE
+{
+  "message": {
+    "loc_id": [
+      {
+        "temperature": "(float)",
+	“unit”: “C||F (string)”
+        "date": “date (string)"
+      }
+    ]
+  }
+}
+#+END_QUOTE
+
+/Error example:/
+#+BEGIN_QUOTE
+message	"Invalid locations" (error message)
+#+END_QUOTE
+
+*Possible Issues:*
+1. Parallel access to application API may result in calling 3rd party API multiple times
+  
+   -There should be queue to check if the there is a request waiting for same location and wait for it to execute.
+2. Results are based on the user’s current time (not calculating the average of all the result)
+3. Add a check on date if we are picking correct date entries when building response, currently its under assumption that external API is working fine
+
+*Future work:*
+1. Test automations
+2. Purge old data and count
+3. Validate if the db is correctly persisting temperatures with correct date
+4. Add validations
+5. Batch/bulk operations to improve performance
