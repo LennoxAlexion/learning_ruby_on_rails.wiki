@@ -23,9 +23,9 @@ To serve maximum number of users with minimum cost incurred by us while using 3r
    
    b. Based on cost analysis we can consider options for using Climate forecast for 30 days or 16 days:
       
-      i. Cost analysis should consist of additional data which is being cached instead of just 5 days data on our server.
+        i. Cost analysis should consist of additional data which is being cached instead of just 5 days data on our server.
       
-      ii. The cost/limit of calling these different types of APIs.
+        ii. The cost/limit of calling these different types of APIs.
       
       iii. Accuracy of the forecasts of 16/30 days vs 5 days API.
       
